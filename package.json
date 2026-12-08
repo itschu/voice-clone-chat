@@ -6,8 +6,12 @@
 	"scripts": {
 		"start": "node backend/server.js",
 		"dev": "nodemon backend/server.js",
+		"install:backend": "npm install",
+		"start:backend": "node backend/server.js",
+		"dev:backend": "nodemon --watch backend --watch .env backend/server.js",
+		"install:frontend": "npm --prefix frontend install",
 		"start:frontend": "npm --prefix frontend start",
-		"install:frontend": "npm --prefix frontend install"
+		"dev:frontend": "npm --prefix frontend run dev"
 	},
 	"keywords": [
 		"voice",

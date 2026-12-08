@@ -43,7 +43,7 @@ Because the two servers run on different origins, the backend allows the fronten
 ### 1. Install dependencies
 
 ```bash
-npm install                 # backend (root package.json)
+npm run install:backend     # backend  (root package.json)
 npm run install:frontend    # frontend (frontend/package.json)
 ```
 
@@ -76,13 +76,32 @@ API_BASE_URL=http://localhost:3000
 
 ### 3. Run both servers (two terminals)
 
+Development (auto-restart on changes with nodemon):
+
 ```bash
-npm start                   # backend  → http://localhost:3000
+npm run dev:backend         # backend  → http://localhost:3000
 ```
 
 ```bash
-npm run start:frontend      # frontend → http://localhost:8080
+npm run dev:frontend        # frontend → http://localhost:8080
 ```
+
+Production-style (no file watching):
+
+```bash
+npm run start:backend
+```
+
+```bash
+npm run start:frontend
+```
+
+| Script | What it does |
+|--------|--------------|
+| `install:backend` / `install:frontend` | Install each server's own dependencies |
+| `dev:backend` | nodemon; restarts when `backend/**` or `.env` changes |
+| `dev:frontend` | nodemon; restarts when `frontend/server.js` or `frontend/.env` changes. Static files in `frontend/public/` are served fresh, so just reload the browser. |
+| `start:backend` / `start:frontend` | Plain `node`, no watching |
 
 Open **http://localhost:8080** in your browser.
 
