@@ -131,7 +131,7 @@ async function loadSettings() {
 // Fetch settings from API
 async function fetchSettings() {
 	try {
-		const response = await fetch('/api/settings');
+		const response = await fetch(apiUrl('/api/settings'));
 		if (!response.ok) throw new Error('Failed to fetch settings');
 		settingsData = await response.json();
 
@@ -178,7 +178,7 @@ async function fetchSettings() {
 // Fetch OpenRouter models
 async function fetchModels() {
 	try {
-		const response = await fetch('/api/settings/openrouter-models');
+		const response = await fetch(apiUrl('/api/settings/openrouter-models'));
 		if (!response.ok) throw new Error('Failed to fetch models');
 		openrouterModels = await response.json();
 
@@ -215,7 +215,7 @@ function populateLlmSelect() {
 async function saveLanguage() {
 	const value = document.getElementById('language-select').value;
 	try {
-		const response = await fetch('/api/settings', {
+		const response = await fetch(apiUrl('/api/settings'), {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ defaultLanguage: value }),
@@ -232,7 +232,7 @@ async function saveLanguage() {
 async function saveLlm() {
 	const value = document.getElementById('llm-select').value;
 	try {
-		const response = await fetch('/api/settings', {
+		const response = await fetch(apiUrl('/api/settings'), {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ preferredLlmModel: value }),
@@ -263,7 +263,7 @@ async function handleTestKey(provider, inputId, resultId) {
 	resultSpan.textContent = 'Testing…';
 
 	try {
-		const response = await fetch('/api/settings/test-key', {
+		const response = await fetch(apiUrl('/api/settings/test-key'), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ provider, key: value }),
@@ -298,7 +298,7 @@ async function saveKeys() {
 	});
 
 	try {
-		const response = await fetch('/api/settings', {
+		const response = await fetch(apiUrl('/api/settings'), {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ apiKeys }),

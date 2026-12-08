@@ -21,14 +21,14 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CORS - only needed if frontend is on different origin
-// For same-origin (Express serving frontend), CORS is not required
-if (process.env.NODE_ENV === 'development' && process.env.ENABLE_CORS === 'true') {
-	app.use(cors());
-}
-
-// Serve static frontend files
-app.use(express.static(path.join(__dirname, '../frontend')));
+// CORS - the frontend is served by a separate server (different origin),
+// so the browser needs CORS headers to call this API.
+// CORS_ORIGINS is a comma-separated list of allowed frontend origins.
+const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:8080')
+	.split(',')
+	.map((origin) => origin.trim())
+	.filter(Boolean);
+app.use(cors({ origin: corsOrigins }));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

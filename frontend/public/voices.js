@@ -45,7 +45,7 @@ function init() {
 // Fetch voices from the API
 async function fetchVoices() {
 	try {
-		const response = await fetch('/api/voices');
+		const response = await fetch(apiUrl('/api/voices'));
 		if (!response.ok) throw new Error('Failed to fetch voices');
 		voices = await response.json();
 		renderVoiceList();
@@ -253,7 +253,7 @@ async function handleCreateSubmit() {
 		});
 
 		// Send request to API
-		const response = await fetch('/api/voices', {
+		const response = await fetch(apiUrl('/api/voices'), {
 			method: 'POST',
 			body: formData,
 		});
@@ -355,7 +355,7 @@ async function handleEditSubmit() {
 
 	try {
 		// Send request to API
-		const response = await fetch(`/api/voices/${editingVoiceId}`, {
+		const response = await fetch(apiUrl(`/api/voices/${editingVoiceId}`), {
 			method: 'PUT',
 			headers: {
 				'Content-Type': 'application/json',
@@ -461,7 +461,7 @@ function showDeleteConfirm(card, voice) {
 
 	confirmDiv.querySelector('.btn-confirm-delete').addEventListener('click', async () => {
 		try {
-			const response = await fetch(`/api/voices/${voice.id}`, {
+			const response = await fetch(apiUrl(`/api/voices/${voice.id}`), {
 				method: 'DELETE',
 			});
 

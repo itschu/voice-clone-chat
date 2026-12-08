@@ -5,7 +5,9 @@
 	"main": "backend/server.js",
 	"scripts": {
 		"start": "node backend/server.js",
-		"dev": "nodemon backend/server.js"
+		"dev": "nodemon backend/server.js",
+		"start:frontend": "npm --prefix frontend start",
+		"install:frontend": "npm --prefix frontend install"
 	},
 	"keywords": [
 		"voice",

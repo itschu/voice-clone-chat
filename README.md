@@ -17,108 +17,128 @@ AI-powered voice cloning web application for preserving loved ones' voices.
 - **Voice Cloning**: ElevenLabs API
 - **Frontend**: Vanilla JavaScript, HTML, CSS
 
+## Architecture
+
+The application runs as **two separate servers**:
+
+| Service  | Location    | Default port | Role |
+|----------|-------------|--------------|------|
+| Backend  | `backend/`  | `3000` | Express REST API (`/api/*`), SQLite/PostgreSQL, ElevenLabs + LLM integrations, audio storage |
+| Frontend | `frontend/` | `8080` | Express server that serves the static UI (`frontend/public/`) and a runtime `config.js` |
+
+The browser loads the UI from the frontend server and calls the API at the base URL
+configured by `API_BASE_URL` (exposed to the page through `/config.js`). All API calls in the
+browser go through the `apiUrl()` helper in `frontend/public/api.js`.
+
+Because the two servers run on different origins, the backend allows the frontend's origin via
+`CORS_ORIGINS`.
+
 ## Setup Instructions
 
-### 1. Clone and Install
+### Prerequisites
+
+- Node.js 20+
+- An ElevenLabs API key and a key for one LLM provider (OpenAI, OpenRouter, Gemini, Grok, or a local Ollama)
+
+### 1. Install dependencies
 
 ```bash
-cd voicera
-npm install
+npm install                 # backend (root package.json)
+npm run install:frontend    # frontend (frontend/package.json)
 ```
 
-### 2. Configure Environment Variables
-
-Copy `.env.example` to `.env`:
+### 2. Configure environment variables
 
 ```bash
-cp .env.example .env
+cp .env.example .env                     # backend
+cp frontend/.env.example frontend/.env   # frontend
 ```
 
-Edit `.env` with your credentials:
+Backend `.env` (key values):
 
 ```env
-# Server
 PORT=3000
-NODE_ENV=development
-
-# Local Storage (optional - defaults to ./uploads)
-# STORAGE_DIR=./uploads
-
-# ElevenLabs API
-ELEVENLABS_API_KEY=your-api-key
-
-# Optional: Scheduled Cleanup
-CLEANUP_ENABLED=false
-CLEANUP_INTERVAL_HOURS=24
-CLEANUP_AGE_HOURS=24
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your-openai-key
+ELEVENLABS_API_KEY=your-elevenlabs-key
+CORS_ORIGINS=http://localhost:8080
+# Leave DATABASE_URL unset to use SQLite (data/voicera.db)
 ```
 
-### 3. ElevenLabs Setup
+Frontend `frontend/.env`:
 
-1. Sign up at [elevenlabs.io](https://elevenlabs.io)
-2. Get your API key from the dashboard
-3. Add it to your `.env` file
+```env
+FRONTEND_PORT=8080
+API_BASE_URL=http://localhost:3000
+```
 
-### 4. Run the Application
+> The backend exits at startup if the selected LLM provider has no API key.
+
+### 3. Run both servers (two terminals)
 
 ```bash
-npm start
+npm start                   # backend  → http://localhost:3000
 ```
 
-Open http://localhost:3000 in your browser.
+```bash
+npm run start:frontend      # frontend → http://localhost:8080
+```
+
+Open **http://localhost:8080** in your browser.
+
+Quick checks:
+
+```bash
+curl http://localhost:3000/api/health     # backend health
+curl http://localhost:8080/config.js      # runtime config served to the browser
+```
+
+## Deployment Requirements
+
+The target deployment must satisfy the following:
+
+- The application is reached through a **single public entry point**.
+- The **backend must remain private**: it must not expose a public host port.
+- Browser-side code must not depend on internal service addresses.
+- Existing functionality (voices, conversations, audio playback, settings) must be preserved.
 
 ## API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/health` | GET | Health check |
-| `/api/upload` | POST | Upload voice samples |
-| `/api/generate` | POST | Generate voice from text |
-| `/api/download/:sessionId/:filename` | GET | Download generated audio |
+| `/api/voices` | GET, POST | List voices / create a cloned voice (1-3 samples, max 10 MB each) |
+| `/api/voices/:id` | PUT, DELETE | Update / delete a voice |
+| `/api/conversations` | GET, POST | List / create conversations |
+| `/api/conversations/:id` | GET, PATCH, DELETE | Read / update / delete a conversation |
+| `/api/conversations/:id/transcribe` | POST | Transcribe a recorded voice note |
+| `/api/conversations/:id/turn` | POST | Send a turn (LLM reply + TTS audio) |
+| `/api/audio/:conversationId/:filename` | GET | Stream generated audio |
+| `/api/settings` | GET, PUT | Read / update settings |
 
 ## Project Structure
 
 ```
-voicera/
+voice-clone-chat/
+├── package.json               # Backend dependencies and scripts
+├── .env.example               # Backend environment template
 ├── backend/
-│   ├── server.js              # Express server entry
-│   ├── routes/
-│   │   ├── upload.js          # Upload endpoint
-│   │   ├── generate.js        # Generation endpoint
-│   │   └── download.js        # Download endpoint
-│   ├── services/
-│   │   ├── storage.js         # Local filesystem storage
-│   │   └── elevenlabs.js      # ElevenLabs API
-│   ├── middleware/
-│   │   └── validation.js      # Input validation
-│   └── jobs/
-│       └── cleanup.js         # Scheduled cleanup
+│   ├── server.js              # Backend API entry point
+│   ├── routes/                # voices, conversations, audio, settings
+│   ├── services/              # db, storage, elevenlabs, llm providers, settings
+│   └── middleware/
 ├── frontend/
-│   ├── index.html             # Main HTML
-│   ├── styles.css             # Styles
-│   └── app.js                 # Frontend logic
-├── uploads/                   # File storage (created automatically)
-├── .env.example               # Environment template
-└── package.json
+│   ├── package.json           # Frontend server dependencies
+│   ├── .env.example           # Frontend environment template
+│   ├── server.js              # Frontend server (static files + /config.js)
+│   └── public/                # Static UI: index.html, api.js, *.js, styles.css
+└── data/                      # SQLite DB, audio files, OpenRouter model cache
 ```
-
-## Data Flow
-
-1. User uploads 1-3 voice samples → stored locally in `uploads/` directory
-2. User enters text → validated (max 2,500 chars)
-3. Generate button clicked:
-   - Fetch samples from local storage
-   - Create voice clone via ElevenLabs IVC
-   - Generate speech via ElevenLabs TTS
-   - Store generated audio locally
-4. User downloads audio → files deleted from local storage
 
 ## Notes
 
 - MVP has no authentication (anyone with URL can use)
-- Files are stored on the server's local filesystem in the `uploads/` directory
-- Files are deleted immediately after download
-- Optional scheduled cleanup removes abandoned files after 24 hours
+- Generated audio is stored on the backend's local filesystem under `STORAGE_DIR` (default `data/audio`)
 - ElevenLabs free tier: 10,000 characters/month
 
 ## Deploying to Railway

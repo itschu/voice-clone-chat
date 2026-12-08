@@ -196,7 +196,7 @@ async function handleLlmModelSelect(modelId) {
 	document.removeEventListener('click', closeLlmDropdownOnOutsideClick, { capture: true });
 
 	try {
-		const response = await fetch(`/api/conversations/${activeConversationId}`, {
+		const response = await fetch(apiUrl(`/api/conversations/${activeConversationId}`), {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ activeLlmModel: modelId }),
@@ -338,7 +338,7 @@ function init() {
 async function fetchInitialData() {
 	try {
 		// Fetch voices
-		const voicesResponse = await fetch('/api/voices');
+		const voicesResponse = await fetch(apiUrl('/api/voices'));
 		if (!voicesResponse.ok) throw new Error('Failed to fetch voices');
 		chatVoices = await voicesResponse.json();
 
@@ -353,12 +353,12 @@ async function fetchInitialData() {
 		});
 
 		// Fetch conversations
-		const convResponse = await fetch('/api/conversations');
+		const convResponse = await fetch(apiUrl('/api/conversations'));
 		if (!convResponse.ok) throw new Error('Failed to fetch conversations');
 		conversations = await convResponse.json();
 
 		// Fetch settings
-		const settingsResponse = await fetch('/api/settings');
+		const settingsResponse = await fetch(apiUrl('/api/settings'));
 		if (!settingsResponse.ok) throw new Error('Failed to fetch settings');
 		const settingsData = await settingsResponse.json();
 		openrouterActive = settingsData.openrouterActive;
@@ -366,7 +366,7 @@ async function fetchInitialData() {
 		defaultLanguage = settingsData.settings.defaultLanguage || 'en';
 
 		// Fetch OpenRouter models
-		const modelsResponse = await fetch('/api/settings/openrouter-models');
+		const modelsResponse = await fetch(apiUrl('/api/settings/openrouter-models'));
 		if (!modelsResponse.ok) throw new Error('Failed to fetch models');
 		openRouterModels = await modelsResponse.json();
 
@@ -436,7 +436,7 @@ function renderConvList() {
 // Delete a conversation
 async function deleteConversation(id) {
 	try {
-		const response = await fetch(`/api/conversations/${id}`, {
+		const response = await fetch(apiUrl(`/api/conversations/${id}`), {
 			method: 'DELETE',
 		});
 
@@ -540,7 +540,7 @@ async function handleVoiceSelect() {
 
 	try {
 		// Create a new conversation
-		const response = await fetch('/api/conversations', {
+		const response = await fetch(apiUrl('/api/conversations'), {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -599,7 +599,7 @@ async function loadConversation(id) {
 	navigationToken++; // Increment navigation token
 
 	try {
-		const response = await fetch(`/api/conversations/${id}`);
+		const response = await fetch(apiUrl(`/api/conversations/${id}`));
 		if (!response.ok) {
 			const errorData = await response.json();
 			throw new Error(errorData.error || 'Failed to load conversation');
@@ -691,7 +691,7 @@ function renderMessages(messages) {
 		} else if (message.role === 'assistant') {
 			bubble.innerHTML = `
         ${renderAiContent(message.content)}
-        <audio class="bubble-audio" src="${escapeHtml(message.audioUrl)}" controls></audio>
+        <audio class="bubble-audio" src="${escapeHtml(apiUrl(message.audioUrl))}" controls></audio>
       `;
 		}
 
@@ -863,7 +863,7 @@ async function submitTurn(item) {
 			const transcribeFormData = new FormData();
 			transcribeFormData.append('audio', item.audioBlob, 'recording.webm');
 
-			const transcribeResponse = await fetch(`/api/conversations/${conversationId}/transcribe`, {
+			const transcribeResponse = await fetch(apiUrl(`/api/conversations/${conversationId}/transcribe`), {
 				method: 'POST',
 				body: transcribeFormData,
 			});
@@ -892,7 +892,7 @@ async function submitTurn(item) {
 		turnFormData.append('turnId', turnId);
 		turnFormData.append('transcribedText', userText);
 
-		const turnResponse = await fetch(`/api/conversations/${conversationId}/turn`, {
+		const turnResponse = await fetch(apiUrl(`/api/conversations/${conversationId}/turn`), {
 			method: 'POST',
 			body: turnFormData,
 		});
@@ -921,7 +921,7 @@ async function submitTurn(item) {
 		aiBubble.className = 'bubble ai';
 		aiBubble.innerHTML = `
       ${renderAiContent(result.aiMessage.content)}
-      <audio class="bubble-audio" src="${escapeHtml(result.aiMessage.audioUrl)}" controls></audio>
+      <audio class="bubble-audio" src="${escapeHtml(apiUrl(result.aiMessage.audioUrl))}" controls></audio>
     `;
 		chatMessages.appendChild(aiBubble);
 
@@ -975,7 +975,7 @@ async function submitTurn(item) {
 		if (conversation && conversation.title === 'New Conversation') {
 			// Re-fetch conversations to get updated title
 			try {
-				const convResponse = await fetch('/api/conversations');
+				const convResponse = await fetch(apiUrl('/api/conversations'));
 				if (convResponse.ok) {
 					conversations = await convResponse.json();
 					renderConvList();
